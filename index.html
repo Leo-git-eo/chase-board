@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>ヘリパト（仮）</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@500;700;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<canvas id="scene"></canvas>
+
+<!-- 上の札 -->
+<div class="hud top">
+  <div class="pill side police" id="pillPolice">
+    <svg class="ico" viewBox="0 0 64 40"><ellipse cx="30" cy="24" rx="15" ry="11" fill="#2f6be8"/><path d="M38 20h22v5H38z" fill="#2f6be8"/><path d="M57 15l5 0-2 10h-4z" fill="#2f6be8"/><ellipse cx="22" cy="22" rx="7" ry="6" fill="#bfe0ff"/><rect x="8" y="7" width="44" height="3" rx="1.5" fill="#24324a"/><rect x="28" y="9" width="4" height="5" fill="#24324a"/><path d="M18 35h24M22 35v-3M38 35v-3" stroke="#24324a" stroke-width="2.5" stroke-linecap="round"/></svg>
+    <div><div class="lbl">警察</div><div class="helidots" id="heliDots"></div></div>
+  </div>
+  <div class="pill turn"><div class="rtitle">ラウンド <b id="roundNo">1</b><span>/ 11</span></div><div class="track" id="track"></div></div>
+  <div class="pill side thief" id="pillThief">
+    <div style="text-align:right"><div class="lbl">泥棒</div><div class="sub">車で隠れる</div></div>
+    <svg class="ico" viewBox="0 0 64 40"><path d="M6 26c0-5 3-7 8-8l8-8h20l8 8c6 1 8 3 8 8v4H6z" fill="#e4453c"/><path d="M24 12h8v7H19zM36 12h6l6 7H36z" fill="#cfe8ff"/><circle cx="18" cy="31" r="6" fill="#2a2f3a"/><circle cx="46" cy="31" r="6" fill="#2a2f3a"/><circle cx="18" cy="31" r="2.5" fill="#9aa3b2"/><circle cx="46" cy="31" r="2.5" fill="#9aa3b2"/></svg>
+  </div>
+</div>
+
+<!-- 下の案内 -->
+<div class="hud bottom">
+  <button class="pill btn ghost" id="btnRules">あそびかた</button>
+  <div class="pill hint" id="hint">…</div>
+  <div class="actions">
+    <button class="pill btn solid" id="btnReady" hidden>この位置ではじめる</button>
+    <button class="pill btn red solid" id="btnHide" hidden>これで隠す</button>
+    <button class="pill btn solid next" id="btnNext" hidden></button>
+  </div>
+</div>
+
+<!-- 幕 -->
+<div class="curtain" id="curtain" hidden>
+  <div class="card">
+    <div class="kick" id="curKick"></div>
+    <h1 id="curTitle"></h1>
+    <p id="curText"></p>
+    <button class="pill btn solid" id="curBtn"></button>
+  </div>
+</div>
+
+<!-- あそびかた -->
+<div class="curtain soft" id="rules" hidden>
+  <div class="card rules">
+    <h1>あそびかた</h1>
+    <ol>
+      <li>はじめに警察は 3 台のヘリを好きな交差点に置きます。</li>
+      <li><b>泥棒の番</b>（警察は目をとじる）：車をとなりの建物の下へ動かし、そこに<b>足跡</b>を置きます。足跡のある建物には入れません。1 回目の足跡は<b style="color:#d9a400">黄色</b>、6 回目は<b style="color:#e4453c">赤</b>です。</li>
+      <li><b>警察の番</b>：3 台のヘリが 1 回ずつ、どちらかをします。<br>・となりの交差点へ<b>ドラッグして移動</b><br>・まわりの建物を<b>上へドラッグして持ち上げ、下を調べる</b>（離すと元に戻る）<br>足跡を見つけたら、その建物の屋上に残ります。</li>
+      <li>11 ラウンドのうちに車を見つけるか、泥棒が動けなくなったら警察の勝ち。逃げ切ったら泥棒の勝ち。</li>
+    </ol>
+    <p class="note">番の交代は右下のボタンで、自分たちのペースで進めます。1 台の iPad を回して遊びます。街は毎回少しずつ形が変わります。</p>
+    <button class="pill btn solid" id="rulesClose">とじる</button>
+  </div>
+</div>
+
+<!-- 調整パネル（?tune のときだけ） -->
+<div class="tune" id="tune" hidden></div>
+
+<script type="module" src="main.js"></script>
+</body>
+</html>
