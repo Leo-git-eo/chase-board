@@ -514,8 +514,8 @@ async function commitThief() {
   await fadeBuildings(1);
   car.visible = false; invalidate();
   setActive(null);
-  hint(`次は<b style="color:#2f6be8">警察</b>の番。警察の人は目をあけてボタンを押す`);
-  await nextStep('警察の番をはじめる ▶');
+  hint('');
+  await curtain({ kick: `ラウンド ${S.round}`, title: '警察の人に渡してください', text: '泥棒は隠れました。<br>渡したら、警察の人がボタンを押します。', btn: '警察です、はじめる', dark: true });
   policeTurn();
 }
 
@@ -528,7 +528,7 @@ function policeTurn() {
 function policeHint() {
   const left = helis.filter(h => !h.used).length;
   const h = helis[S.sel];
-  hint(`<b style="color:${h.color}">●</b> のヘリ：交差点へドラッグ か 枠の建物を上へドラッグして調べる <span style="color:#7a8497">（あと ${left} 台）</span>`);
+  hint(`<b style="color:${h.color}">●</b> のヘリ：交差点へドラッグ か 枠の建物をドラッグして調べる <span style="color:#7a8497">（あと ${left} 台）</span>`);
 }
 function nextHeli() {
   const idx = [1, 2, 0].map(d => (S.sel + d) % 3).find(k => !helis[k].used);
@@ -734,8 +734,11 @@ canvas.addEventListener('pointermove', e => {
     const y = THREE.MathUtils.clamp(drag.lift0 * T.liftHeight + (g.y - drag.g0.y), 0, 5);
     b.lift = y / T.liftHeight;
     b.dx = THREE.MathUtils.clamp(drag.dx0 + (g.x - drag.g0.x), -2.5, 2.5);
+    // 横へずらした時も、となりの建物に当たらないよう少し浮かせる
+    b.lift = Math.max(b.lift, Math.min(Math.abs(b.dx) * 0.35, 0.4));
     const k = b.lift; invalidate();
-    if (!drag.revealed && k > 0.45) {
+    // 上へ持ち上げても、横へずらしても、下が見えたら「見た」ことにする
+    if (!drag.revealed && (k > 0.45 || Math.abs(b.dx) > FOOT * 0.75)) {
       drag.revealed = true; tock(.45, .9);
       const hasCar = S.car && S.car.i === b.i && S.car.j === b.j;
       car.visible = !!hasCar;
@@ -767,7 +770,7 @@ canvas.addEventListener('pointerup', e => {
     // 中を見るほど持ち上げなかった → 自動で元の位置に戻るだけ（回数は使わない）
     const L = d.b.lift;
     tween(300, k => { d.b.lift = L * (1 - k); }, ease.back).then(() => { if (L > 0.05) tock(.4, .8); });
-    if (Math.abs(e.clientY - d.y0) < 8) hint('建物は<b>上へドラッグ</b>して持ち上げます');
+    if (Math.abs(e.clientY - d.y0) < 8) hint('建物は<b>上か横へドラッグ</b>して中を見ます');
     return;
   }
   if (d.kind === 'heli') {

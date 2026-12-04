@@ -85,6 +85,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:#d9a46c;color:var(--in
   .side{min-width:0;padding:6px 12px}.ico{width:40px;height:26px}.lbl{font-size:15px}.sub{display:none}
   .track i{width:17px;height:17px;font-size:9px}.hint{font-size:13px;padding:10px 14px}.btn.ghost{min-width:0;padding:10px 14px}
   .hud.bottom{flex-wrap:wrap}.hud.bottom .hint{order:-1;flex-basis:100%}
+  .hud.bottom .actions{margin-left:auto}
 }
 
 .btn.next{font-size:17px;padding:14px 26px;animation:nudge 2.4s ease-in-out infinite}
