@@ -10,20 +10,25 @@ const T = {
   sunPower: 2.9,    // 日の強さ
   ambient: 0.5,     // まわりの明るさ（影の薄さ）
   liftHeight: 2.7,  // 調べるとき建物を持ち上げる高さ
+  foot: 1.3,        // 建物の台座の幅（小さいほど道が広い）
+  slim: 0.56,       // 塔の太さ（小さいほど細い）
+  heliSize: 0.95,   // ヘリの大きさ
 };
 const TUNE_RANGE = {
   camTilt: [35, 85, 1], camZoom: [0.6, 1.5, 0.01], sunAngle: [0, 360, 1],
   sunPower: [0.5, 4, 0.05], ambient: [0.1, 1.5, 0.05], liftHeight: [1, 4, 0.05],
+  foot: [0.9, 1.7, 0.02], slim: [0.4, 0.8, 0.01], heliSize: [0.6, 1.4, 0.05],
 };
 const TUNE_LABEL = {
   camTilt: '見下ろす角度', camZoom: '引き具合', sunAngle: '日の向き',
   sunPower: '日の強さ', ambient: 'まわりの明るさ', liftHeight: '持ち上げる高さ',
+  foot: '建物の幅（道の広さ）', slim: '塔の太さ', heliSize: 'ヘリの大きさ',
 };
 
 /* ================= 盤の寸法 ================= */
 const N = 5;            // 建物 5×5
 const P = 2.0;          // 建物の間隔
-const FOOT = 1.56;      // 建物の台座の幅（隙間は P - FOOT）
+let FOOT = T.foot;      // 建物の台座の幅（隙間は P - FOOT）
 const HELI_Y = 3.7;     // ヘリの高さ
 const ROUNDS = 11;
 const BOARD_HALF = N * P / 2 + 0.35;
@@ -33,6 +38,7 @@ const bPos = (i, j) => new THREE.Vector3((i - (N - 1) / 2) * P, 0, (j - (N - 1) 
 const xPos = (a, b) => new THREE.Vector3((a - N / 2) * P, 0, (b - N / 2) * P);
 const inB = (i, j) => i >= 0 && j >= 0 && i < N && j < N;
 const inX = (a, b) => a >= 0 && b >= 0 && a <= N && b <= N;
+const colorWord = r => r === 1 ? '黄色' : r === 6 ? '赤' : '青';
 const traceColor = r => r === 1 ? '#e8b400' : r === 6 ? '#e4453c' : '#4d78d8';
 
 /* ================= 描画の土台 ================= */
@@ -116,7 +122,7 @@ table.rotation.x = -Math.PI / 2; table.position.y = -0.18; table.receiveShadow =
 scene.add(table);
 
 // 盤
-const boardTex = canvasTex(2048, 2048, (g, w) => {
+const drawBoard = (g, w) => {
   const s = w / (BOARD_HALF * 2), X = v => (v + BOARD_HALF) * s;
   g.fillStyle = '#c9c4bb'; g.fillRect(0, 0, w, w);
   const tile = 0.5 * s;
@@ -128,7 +134,8 @@ const boardTex = canvasTex(2048, 2048, (g, w) => {
     const c = bPos(i, j), half = (FOOT / 2 + 0.06) * s;
     g.fillStyle = '#9c968c'; roundRect(g, X(c.x) - half, X(c.z) - half, half * 2, half * 2, 12); g.fill();
   }
-});
+};
+let boardTex = canvasTex(2048, 2048, drawBoard);
 const boardMat = new THREE.MeshStandardMaterial({ map: boardTex, roughness: .85, envMapIntensity: .35 });
 const frameMat = new THREE.MeshStandardMaterial({ color: '#7d828d', roughness: .55, envMapIntensity: .5 });
 const board = new THREE.Mesh(new RoundedBoxGeometry(BOARD_HALF * 2 + 0.5, 0.2, BOARD_HALF * 2 + 0.5, 4, 0.08), frameMat);
@@ -162,7 +169,7 @@ function makeBuilding(i, j, rng) {
   const h = 2.0 + hStep * 0.25;
   const base = new THREE.Mesh(cached('base', () => new RoundedBoxGeometry(FOOT, 0.16, FOOT, 3, 0.05)), mat);
   base.position.y = 0.08;
-  const rb = FOOT / 2 * Math.SQRT2 * 0.66, rt = rb * 0.8;   // 細い塔
+  const rb = FOOT / 2 * Math.SQRT2 * T.slim, rt = rb * 0.8;   // 細い塔
   const tower = new THREE.Mesh(cached('tw' + hStep, () => { const tg = new THREE.CylinderGeometry(rt, rb, h, 4, 1); tg.rotateY(Math.PI / 4); return tg; }), [towerMat, mat, mat]);
   tower.position.y = 0.16 + h / 2;
   const topW = rt * Math.SQRT2 * 0.82;
@@ -225,11 +232,11 @@ function makeHeli(color) {
   }
   heli.add(body, glass, tail, fin, tailRotor, mast, rotor);
   heli.traverse(o => { if (o.isMesh) o.castShadow = true; });
-  heli.scale.setScalar(1.3);
+  heli.scale.setScalar(T.heliSize);
   // 光の筋と地面の輪
-  const beam = new THREE.Mesh(new THREE.ConeGeometry(0.62, 1, 24, 1, true),
+  const beam = new THREE.Mesh(new THREE.ConeGeometry(0.48, 1, 24, 1, true),
     new THREE.MeshBasicMaterial({ color: new THREE.Color(color).lerp(new THREE.Color('#ffffff'), .6), transparent: true, opacity: .2, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide }));
-  const spot = new THREE.Mesh(new THREE.RingGeometry(0.42, 0.6, 40),
+  const spot = new THREE.Mesh(new THREE.RingGeometry(0.32, 0.46, 40),
     new THREE.MeshBasicMaterial({ color, transparent: true, opacity: .75, depthWrite: false }));
   spot.rotation.x = -Math.PI / 2;
   scene.add(heli, beam, spot);
@@ -255,19 +262,22 @@ const car = new THREE.Group();
 scene.add(car);
 const CAR_TRAY = new THREE.Vector3(); // 画面の向きで場所を変える（fit で決める）
 
-// 足跡のコマ（丸い札に数字とタイヤの跡）
+// 足跡のコマ（数字のない、ただのコイン。1 回目は黄・6 回目は赤・ほかは青）
 const traceFaceCache = {};
 function traceFace(r) {
-  if (traceFaceCache[r]) return traceFaceCache[r];
+  const c = traceColor(r);
+  if (traceFaceCache[c]) return traceFaceCache[c];
   const t = canvasTex(256, 256, (g, w) => {
-    g.fillStyle = traceColor(r); g.beginPath(); g.arc(w / 2, w / 2, w / 2 - 4, 0, Math.PI * 2); g.fill();
-    g.strokeStyle = 'rgba(255,255,255,.85)'; g.lineWidth = 8; g.beginPath(); g.arc(w / 2, w / 2, w / 2 - 22, 0, Math.PI * 2); g.stroke();
-    g.fillStyle = 'rgba(255,255,255,.35)';
-    for (let k = 0; k < 6; k++) { g.fillRect(70, 52 + k * 26, 22, 12); g.fillRect(164, 52 + k * 26, 22, 12); } // タイヤの跡
-    g.fillStyle = '#fff'; g.font = '900 120px "Zen Maru Gothic", sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
-    g.fillText(String(r), w / 2, w / 2 + 6);
+    const base = new THREE.Color(c);
+    g.fillStyle = c; g.fillRect(0, 0, w, w);
+    // ふちの盛り上がりと、面のわずかな光り
+    g.strokeStyle = '#' + base.clone().multiplyScalar(.78).getHexString(); g.lineWidth = 14;
+    g.beginPath(); g.arc(w / 2, w / 2, w / 2 - 22, 0, Math.PI * 2); g.stroke();
+    const grd = g.createRadialGradient(w * .38, w * .34, 4, w / 2, w / 2, w / 2);
+    grd.addColorStop(0, 'rgba(255,255,255,.28)'); grd.addColorStop(1, 'rgba(255,255,255,0)');
+    g.fillStyle = grd; g.fillRect(0, 0, w, w);
   });
-  return (traceFaceCache[r] = t);
+  return (traceFaceCache[c] = t);
 }
 const traceGeo = new THREE.CylinderGeometry(0.42, 0.42, 0.07, 36);
 function makeTrace(r) {
@@ -288,11 +298,14 @@ for (let b = 0; b <= N; b++) for (let a = 0; a <= N; a++) {
 }
 const ringAt = (a, b) => moveRings[b * (N + 1) + a];
 const frames = [];
-{
+function frameGeo() {
   const o = FOOT / 2 + 0.17, inr = FOOT / 2 + 0.08, sh = new THREE.Shape();
   const rr = (s, h, r) => { s.moveTo(-h + r, -h); s.lineTo(h - r, -h); s.quadraticCurveTo(h, -h, h, -h + r); s.lineTo(h, h - r); s.quadraticCurveTo(h, h, h - r, h); s.lineTo(-h + r, h); s.quadraticCurveTo(-h, h, -h, h - r); s.lineTo(-h, -h + r); s.quadraticCurveTo(-h, -h, -h + r, -h); };
   rr(sh, o, 0.14); const hole = new THREE.Path(); rr(hole, inr, 0.1); sh.holes.push(hole);
-  const fg = new THREE.ShapeGeometry(sh, 6);
+  return new THREE.ShapeGeometry(sh, 6);
+}
+{
+  const fg = frameGeo();
   for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) {
     const f = new THREE.Mesh(fg, new THREE.MeshBasicMaterial({ color: '#4a8cff', transparent: true, opacity: .9, depthWrite: false }));
     f.rotation.x = -Math.PI / 2; f.position.copy(bPos(i, j)).setY(0.016); f.visible = false;
@@ -471,9 +484,8 @@ $('btnReady').onclick = async () => {
 };
 
 async function thiefTurn() {
-  S.phase = 'busy'; drawHud();
-  hint(`ラウンド ${S.round}：次は<b style="color:#e4453c">泥棒</b>の番。警察の人は目をとじて、泥棒の人がボタンを押す`);
-  await nextStep('泥棒の番をはじめる ▶', true);
+  S.phase = 'busy'; drawHud(); hint('');
+  await curtain({ kick: `ラウンド ${S.round}`, title: '泥棒の人に渡してください', text: '警察の人は目をとじてください。<br>渡したら、泥棒の人がボタンを押します。', btn: '泥棒です、はじめる', dark: true });
   if (S.round > 1 && thiefChoices().length === 0) { gameOver('police', 'trapped'); return; }
   S.phase = 'thief'; S.pending = null; setActive('thief');
   ghostBuildings(true);
@@ -482,8 +494,8 @@ async function thiefTurn() {
   showCarMarks();
   const col = traceColor(S.round), word = S.round === 1 ? '黄色' : S.round === 6 ? '赤' : '青';
   hint(S.round === 1
-    ? `<b style="color:#e4453c">泥棒</b>：盤の外の車を、隠れる建物までドラッグ（<b style="color:${col}">${word}の足跡 1</b>）`
-    : `<b style="color:#e4453c">泥棒</b>：車をとなりの建物へ（<b style="color:${col}">${word}の足跡 ${S.round}</b> を置く）`);
+    ? `<b style="color:#e4453c">泥棒</b>：盤の外の車を、隠れる建物までドラッグ（<b style="color:${col}">${word}の足跡</b>を置く）`
+    : `<b style="color:#e4453c">泥棒</b>：車をとなりの建物へ（<b style="color:${col}">${word}の足跡</b>を置く）`);
   $('btnHide').hidden = true;
 }
 
@@ -545,7 +557,7 @@ async function finishLift(h, b) {
   if (tr && !S.found[key(i, j)]) {
     const r = S.traces[key(i, j)];
     S.found[key(i, j)] = r; drawHud();
-    hint(`足跡 <b style="color:${traceColor(r)}">${r}</b> を見つけた！ 屋上に置きます`);
+    hint(`<b style="color:${traceColor(r)}">${colorWord(r)}の足跡</b>を見つけた！ 屋上に置きます`);
     // 屋上の飾りを外し、足跡を屋上に収まる大きさにして置く
     const sc = Math.min(1, (b.roofR * 0.92) / 0.42);
     const from = tr.position.clone(), topY = b.roofY + 0.035 * sc;
@@ -581,32 +593,64 @@ async function endPoliceRound() {
   await wait(600);
   if (S.round >= ROUNDS) { gameOver('thief', 'escaped'); return; }
   setActive(null);
-  hint(`ラウンド ${S.round} おわり（のこり ${ROUNDS - S.round} ラウンド）`);
-  await nextStep('次のラウンドへ ▶');
+  hint(`ラウンド ${S.round} の警察の番がおわりました（のこり ${ROUNDS - S.round} ラウンド）`);
+  await nextStep('警察の番を終える ▶');
   S.round++; drawHud();
   thiefTurn();
 }
 
+const routeRoot = new THREE.Group(); scene.add(routeRoot);
 async function gameOver(winner, why) {
   S.phase = 'over'; clearMarks(); setActive(winner); hint('');
-  if (why === 'escaped') {
-    const b = bAt(S.car.i, S.car.j); car.visible = true;
-    await banner('逃げ切った！', '車はここにいました', 1200);
-    await tween(700, k => { b.lift = k; }, ease.out);
-  } else if (why === 'found') {
-    await banner('見つけた！', `ラウンド ${S.round}`, 1400);
-  } else {
-    await banner('泥棒は動けない！', 'まわりがすべて足跡', 1500);
-  }
-  await wait(900);
-  await curtain({
-    kick: 'けっか',
-    title: winner === 'police' ? '警察の勝ち！' : '泥棒の勝ち！',
-    text: why === 'found' ? `ラウンド ${S.round} で見つけました。` : why === 'trapped' ? '泥棒の行き場がなくなりました。' : `${ROUNDS} ラウンド逃げ切りました。`,
-    btn: 'もう一度あそぶ',
-  });
+  helis.forEach(x => { x.spot.material.opacity = .35; x.beam.material.opacity = .06; });
+  if (why === 'found') await banner('見つけた！', `ラウンド ${S.round}`, 1400);
+  else if (why === 'trapped') await banner('泥棒は動けない！', 'まわりがすべて足跡', 1500);
+  else await banner('逃げ切った！', `${ROUNDS} ラウンド`, 1400);
+  // 建物を透かし、足跡と車をぜんぶ見せて、通った道すじを順にたどる
   buildings.forEach(b => b.lift = 0);
+  await fadeBuildings(0.16);
+  ghostBuildings(true);
+  if (S.car) { car.visible = true; car.position.copy(bPos(S.car.i, S.car.j)).setY(0.07); }
+  const route = Object.entries(S.traces).sort((a, b) => a[1] - b[1]).map(([k]) => k.split(',').map(Number));
+  showResultPanel(winner, why, route.length);
+  await drawRoute(route);
+  await nextStep('もう一度あそぶ ▶');
+  $('result').hidden = true;
+  routeRoot.clear();
   newGame();
+}
+function showResultPanel(winner, why, n) {
+  const el = $('result');
+  const reason = why === 'found' ? `ラウンド ${S.round} で車を見つけました` : why === 'trapped' ? '泥棒の行き場がなくなりました' : `${ROUNDS} ラウンド逃げ切りました`;
+  const dots = Array.from({ length: n }, (_, k) => `<i style="background:${traceColor(k + 1)}"></i>`).join('<span>›</span>');
+  el.innerHTML = `<div class="kick">けっか</div><h2>${winner === 'police' ? '警察の勝ち！' : '泥棒の勝ち！'}</h2>
+    <p>${reason}</p><div class="kick">泥棒の通った道</div><div class="route">${dots || '—'}</div>
+    <p class="m">見つけた足跡：${Object.keys(S.found).length} 個</p>`;
+  el.hidden = false;
+}
+async function drawRoute(route) {
+  routeRoot.clear();
+  const mat = new THREE.MeshBasicMaterial({ color: '#e4453c', transparent: true, depthTest: false });
+  const Y = 0.3;
+  for (let k = 0; k < route.length; k++) {
+    const [i, j] = route[k], p = bPos(i, j).setY(Y);
+    const dot = new THREE.Mesh(new THREE.CircleGeometry(0.13, 24), mat);
+    dot.rotation.x = -Math.PI / 2; dot.position.copy(p); dot.renderOrder = 20; routeRoot.add(dot);
+    if (k > 0) {
+      const q = bPos(route[k - 1][0], route[k - 1][1]).setY(Y);
+      const len = q.distanceTo(p), seg = new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.01, 1), mat);
+      seg.renderOrder = 20; routeRoot.add(seg);
+      const dir = p.clone().sub(q).normalize();
+      seg.rotation.y = Math.atan2(dir.x, dir.z);
+      await tween(260, u => { seg.scale.z = len * u; seg.position.copy(q).addScaledVector(dir, len * u / 2); invalidate(); }, ease.inOut);
+      // 向きの矢じり
+      const head = new THREE.Mesh(new THREE.ConeGeometry(0.14, 0.3, 3), mat);
+      head.rotation.set(Math.PI / 2, 0, 0); head.rotation.order = 'YXZ'; head.rotation.y = Math.atan2(dir.x, dir.z);
+      head.position.copy(q).addScaledVector(dir, len * 0.55); head.renderOrder = 21; routeRoot.add(head);
+    }
+    tock(.25, 1 + k * 0.05);
+    invalidate();
+  }
 }
 
 /* ================= 指・マウスの操作 ================= */
@@ -628,13 +672,13 @@ function screenDist(v, e) {
   return Math.hypot((q.x + 1) / 2 * r.width + r.left - e.clientX, (1 - q.y) / 2 * r.height + r.top - e.clientY);
 }
 const clampB = v => THREE.MathUtils.clamp(v, -BOARD_HALF, BOARD_HALF);
+// ヘリは「指がヘリの上にある」時だけつかむ。少し外れたら下の建物を優先する
 function nearestHeli(e, onlyFree) {
-  let best = null, bd = 75;
-  helis.forEach((h, k) => {
-    if (onlyFree && h.used) return;
-    const d = screenDist(h.obj.position, e);
-    if (d < bd) { bd = d; best = k; }
-  });
+  const list = helis.filter(h => !(onlyFree && h.used));
+  const hit = ray.intersectObjects(list.map(h => h.obj), true)[0];
+  if (hit) { const h = list.find(x => { let o = hit.object; while (o) { if (o === x.obj) return true; o = o.parent; } return false; }); if (h) return helis.indexOf(h); }
+  let best = null, bd = 34 * T.heliSize;
+  list.forEach(h => { const d = screenDist(h.obj.position, e); if (d < bd) { bd = d; best = helis.indexOf(h); } });
   return best;
 }
 // 建物の中心を通り、カメラに向いた縦の面と、指の線との交点
@@ -698,7 +742,7 @@ canvas.addEventListener('pointermove', e => {
       car.visible = !!hasCar;
       if (hasCar) car.position.copy(bPos(b.i, b.j)).setY(0.07);
       const r = S.traces[key(b.i, b.j)];
-      hint(hasCar ? '<b style="color:#e4453c">車がいた！</b> 離すと確定' : r && !S.found[key(b.i, b.j)] ? `足跡 <b style="color:${traceColor(r)}">${r}</b> がある！ 離すと屋上へ` : 'ここには何もない… 離すと戻る');
+      hint(hasCar ? '<b style="color:#e4453c">車がいた！</b> 離すと確定' : r && !S.found[key(b.i, b.j)] ? `<b style="color:${traceColor(r)}">${colorWord(r)}の足跡</b>がある！ 離すと屋上へ` : 'ここには何もない… 離すと戻る');
     }
     return;
   }
@@ -846,6 +890,18 @@ function frame(now) {
 }
 
 /* ================= 調整パネル ================= */
+function rebuildSizes() {
+  FOOT = T.foot;
+  Object.keys(geoCache).forEach(k => delete geoCache[k]);
+  const lifts = buildings.map(b => b.lift);
+  buildCity(S.seed);
+  buildings.forEach((b, k) => b.lift = lifts[k] || 0);
+  boardTex.image.getContext('2d') && drawBoard(boardTex.image.getContext('2d'), boardTex.image.width);
+  boardTex.needsUpdate = true;
+  const fg = frameGeo(); frames.forEach(f => f.geometry = fg);
+  if (S.phase === 'thief') ghostBuildings(true);
+  invalidate();
+}
 function buildTune() {
   if (!new URLSearchParams(location.search).has('tune')) return;
   const el = $('tune'); el.hidden = false;
@@ -856,7 +912,12 @@ function buildTune() {
   }
   html += '<button id="tuneCopy">値をコピー</button><textarea id="tuneOut" readonly hidden></textarea>';
   el.innerHTML = html;
-  for (const k in T) $('t_' + k).oninput = ev => { T[k] = +ev.target.value; $('v_' + k).textContent = T[k]; applyLight(); fit(); };
+  let rebuildTimer;
+  for (const k in T) $('t_' + k).oninput = ev => {
+    T[k] = +ev.target.value; $('v_' + k).textContent = T[k]; applyLight(); fit();
+    if (k === 'heliSize') { helis.forEach(h => h.obj.scale.setScalar(T.heliSize)); invalidate(); }
+    if (k === 'foot' || k === 'slim') { clearTimeout(rebuildTimer); rebuildTimer = setTimeout(rebuildSizes, 120); }
+  };
   el.addEventListener('pointerdown', e => e.stopPropagation());
   $('tuneCopy').onclick = () => {
     const txt = '【調整値】ヘリパト\n' + Object.keys(T).map(k => `${k}: ${T[k]}  // ${TUNE_LABEL[k]}`).join('\n');
