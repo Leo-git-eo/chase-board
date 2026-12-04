@@ -360,10 +360,9 @@ function setActive(who) {
 }
 function drawHud() {
   $('roundNo').textContent = S.round;
-  const foundRounds = new Set(Object.values(S.found));
   $('track').innerHTML = Array.from({ length: ROUNDS }, (_, k) => {
     const r = k + 1, c = r === 1 ? 'y' : r === 6 ? 'r' : 'b';
-    const cls = [c, r < S.round ? 'done' : '', r === S.round && S.phase !== 'title' ? 'now' : '', foundRounds.has(r) ? 'found' : ''].join(' ');
+    const cls = [c, r < S.round ? 'done' : '', r === S.round && S.phase !== 'title' ? 'now' : ''].join(' '); // 見つけた足跡が何番目かは出さない
     return `<i class="${cls}">${r}</i>`;
   }).join('');
   $('heliDots').innerHTML = helis.map(h => `<i style="background:${h.color}" class="${h.used && S.phase === 'police' ? 'used' : ''}"></i>`).join('');

@@ -35,7 +35,6 @@ html,body{margin:0;height:100%;overflow:hidden;background:#d9a46c;color:var(--in
 .track i.y{background:#e8b400}.track i.r{background:#e4453c}.track i.b{background:#4d78d8}
 .track i.done{opacity:.85}
 .track i.now{opacity:1;box-shadow:0 0 0 2.5px #fffaf3,0 0 0 4.5px #2b3444;transform:scale(1.1)}
-.track i.found{opacity:1;outline:2px dashed #2b3444;outline-offset:2px}
 .helidots{display:flex;gap:5px;margin-top:3px}
 .helidots i{width:14px;height:14px;border-radius:50%;border:2px solid rgba(0,0,0,.15)}
 .helidots i.used{opacity:.25}
